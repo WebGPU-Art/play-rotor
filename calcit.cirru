@@ -278,15 +278,15 @@
           :schema $ quote $ Fn Op (-> Unit) (:features :io :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (hint-fn Async)
-            if dev? $ load-console-formatter!
-            js-await $ initializeContext
+            if dev? $ calcit.js/load-console-formatter!
+            calcit.js/js-await $ initializeContext
             initializeCanvasTextures
             reset-clear-color! $ .unwrap-or bg-color $ lagopus.config/ClearColor :rgba 0.18 0.2 0.36 1
             render-app!
             renderControl
             startControlLoop 10 onControlEvent
-            set! js/window.__lagopusHandleCompilationInfo handle-compilation
-            set! js/window.onresize $ fn (e) (resetCanvasSize canvas) (initializeCanvasTextures) (paintLagopusTree)
+            calcit.js/set! js/window.__lagopusHandleCompilationInfo handle-compilation
+            calcit.js/set! js/window.onresize $ fn (e) (resetCanvasSize canvas) (initializeCanvasTextures) (paintLagopusTree)
             resetCanvasSize canvas
             add-watch! *store :change $ fn (next store) (render-app!)
             setupMouseEvents canvas
