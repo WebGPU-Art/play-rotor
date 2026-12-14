@@ -10,24 +10,13 @@
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'PolylineItem $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion PolylineItem app.comp.container/RotorPoint lagopus.comp.curves/PolylineBreak
-          :examples $ []
-          :schema $ quote UnionDef
-        'RotorPoint $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum RotorPoint
-            :vertex (Tuple Number Number Number) Number Number
-          :examples $ []
-          :schema $ quote EnumDef
-        'as-v3-list $ %{} 'CodeEntry
-          :doc "|non-zero zero values, need a custom function, for now.\n\nTODO move to core."
-          :code $ quote $ defn as-v3-list (v)
+        'as-v3 $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn as-v3 (v)
             match v $
               :ga3 s x y z xy yz zx xyz
-              assert-type ([] x y z) (Tuple Number Number Number)
+              v3 x y z
           :examples $ []
-          :schema $ quote $ Fn geometric.core/Ga3
-            -> $ Tuple Number Number Number
+          :schema $ quote $ Fn geometric.core/Ga3 (-> quaternion.vector/V3)
         'comp-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-container (store)
             group ({}) (comp-axis)
@@ -52,14 +41,14 @@
                     -> Unit
                   d! $ Op :control-b move
               comp-polylines-marked $ {}
-                :writer $ fn (write!)
+                :writer $ lagopus.comp.curves/marked-polyline-opt $ fn (write!)
                   hint-fn $ Fn
-                    Fn (List PolylineItem) (-> Unit)
+                    Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
                     -> Unit
                   write-rotor! store write!
-                :shader lines-wgsl
+                :shader $ lagopus.comp.curves/marked-polyline-opt $ js-ffi.contract/expect-string |lines.wgsl lines-wgsl
           :examples $ []
-          :schema $ quote $ Fn app.state/Store (-> JsObject) (:features :io :state)
+          :schema $ quote $ Fn app.state/Store (-> JsObject) (:features :io :js-ffi :state)
         'grid-perp-to $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn grid-perp-to (v write! w m scale)
             let
@@ -75,13 +64,13 @@
                 let
                     d $ v-scale v1 x
                   write! $ []
-                    app.comp.container/RotorPoint :vertex
-                      v3-to-list $ v+ d $ v-scale v2 n
+                    lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex
+                      v+ d $ v-scale v2 n
                       , w m
-                    app.comp.container/RotorPoint :vertex
-                      v3-to-list $ v+ d $ v-scale v2 (negate n)
+                    lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex
+                      v+ d $ v-scale v2 $ negate n
                       , w m
-                    , break-mark
+                    lagopus.comp.curves/marked-chunk break-mark
               &doseq
                 x $ range
                   inc $ negate n
@@ -89,22 +78,17 @@
                 let
                     d $ v-scale v2 x
                   write! $ []
-                    app.comp.container/RotorPoint :vertex
-                      v3-to-list $ v+ d $ v-scale v1 n
+                    lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex
+                      v+ d $ v-scale v1 n
                       , w m
-                    app.comp.container/RotorPoint :vertex
-                      v3-to-list $ v+ d $ v-scale v1 (negate n)
+                    lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex
+                      v+ d $ v-scale v1 $ negate n
                       , w m
-                    , break-mark
+                    lagopus.comp.curves/marked-chunk break-mark
           :examples $ []
           :schema $ quote $ Fn quaternion.vector/V3
-            Fn (List PolylineItem) (-> Unit)
+            Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
             , Number Number Number (-> Unit) (:features :io)
-        'v3-list-0 $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ def v3-list-0
-            assert-type ([] 0 0 0) (Tuple Number Number Number)
-          :examples $ []
-          :schema $ quote $ Tuple Number Number Number
         'v3-to-list $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn v3-to-list (v)
             match v $
@@ -116,23 +100,28 @@
         'write-rotor! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn write-rotor! (store write!)
             let
-                p0 $ assert-type ([] 80 40 0) (Tuple Number Number Number)
-                p1 $ assert-type ([] 80 120 0) (Tuple Number Number Number)
-                p2 $ assert-type ([] 120 120 40) (Tuple Number Number Number)
-                p3 $ assert-type ([] 160 40 0) (Tuple Number Number Number)
+                p0 $ v3 80 40 0
+                p1 $ v3 80 120 0
+                p2 $ v3 120 120 40
+                p3 $ v3 160 40 0
+                v3-0 $ v3 0 0 0
                 w 2
                 a $ :control-a store
                 b $ :control-b store
+                mk $ fn (pt width mark)
+                  hint-fn $ Fn quaternion.vector/V3 Number Number $ -> lagopus.comp.curves/MarkedPolylineChunk
+                  lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex pt width mark
+                brk $ lagopus.comp.curves/marked-chunk break-mark
                 use-rotor-a $ fn (p)
-                  hint-fn $ Fn (Tuple Number Number Number)
-                    -> $ Tuple Number Number Number
-                  as-v3-list $ ga3:reflect (ga3:from-v3-list p)
+                  hint-fn $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
+                  as-v3 $ ga3:reflect
+                    ga3:from-v3-list $ v3-to-list p
                     ga3:from-v3-list $ v3-to-list a
                 use-rotor-ab $ fn (p)
-                  hint-fn $ Fn (Tuple Number Number Number)
-                    -> $ Tuple Number Number Number
-                  as-v3-list $ ga3:reflect
-                    ga3:reflect (ga3:from-v3-list p)
+                  hint-fn $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
+                  as-v3 $ ga3:reflect
+                    ga3:reflect
+                      ga3:from-v3-list $ v3-to-list p
                       ga3:from-v3-list $ v3-to-list a
                     ga3:from-v3-list $ v3-to-list b
                 a-line 2.0
@@ -140,44 +129,44 @@
                 shape-0 -1.2
                 shape-1 2.0
                 shape-2 5.1
-              write! $ [] (app.comp.container/RotorPoint :vertex p0 w shape-0) (app.comp.container/RotorPoint :vertex p1 w shape-0) (app.comp.container/RotorPoint :vertex p2 w shape-0) (app.comp.container/RotorPoint :vertex p3 w shape-0) (app.comp.container/RotorPoint :vertex p0 w shape-0) (app.comp.container/RotorPoint :vertex p2 w shape-0) break-mark (app.comp.container/RotorPoint :vertex p0 w shape-0) (app.comp.container/RotorPoint :vertex p1 w shape-0) (app.comp.container/RotorPoint :vertex p3 w shape-0) break-mark
+              write! $ [] (mk p0 w shape-0) (mk p1 w shape-0) (mk p2 w shape-0) (mk p3 w shape-0) (mk p0 w shape-0) (mk p2 w shape-0) brk (mk p0 w shape-0) (mk p1 w shape-0) (mk p3 w shape-0) brk
               write! $ []
-                app.comp.container/RotorPoint :vertex (use-rotor-a p0) w shape-1
-                app.comp.container/RotorPoint :vertex (use-rotor-a p1) w shape-1
-                app.comp.container/RotorPoint :vertex (use-rotor-a p2) w shape-1
-                app.comp.container/RotorPoint :vertex (use-rotor-a p3) w shape-1
-                app.comp.container/RotorPoint :vertex (use-rotor-a p0) w shape-1
-                app.comp.container/RotorPoint :vertex (use-rotor-a p2) w shape-1
-                , break-mark
-                  app.comp.container/RotorPoint :vertex (use-rotor-a p0) w shape-1
-                  app.comp.container/RotorPoint :vertex (use-rotor-a p1) w shape-1
-                  app.comp.container/RotorPoint :vertex (use-rotor-a p3) w shape-1
-                  , break-mark
+                mk (use-rotor-a p0) w shape-1
+                mk (use-rotor-a p1) w shape-1
+                mk (use-rotor-a p2) w shape-1
+                mk (use-rotor-a p3) w shape-1
+                mk (use-rotor-a p0) w shape-1
+                mk (use-rotor-a p2) w shape-1
+                , brk
+                  mk (use-rotor-a p0) w shape-1
+                  mk (use-rotor-a p1) w shape-1
+                  mk (use-rotor-a p3) w shape-1
+                  , brk
               write! $ []
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p0) w shape-2
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p1) w shape-2
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p2) w shape-2
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p3) w shape-2
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p0) w shape-2
-                app.comp.container/RotorPoint :vertex (use-rotor-ab p2) w shape-2
-                , break-mark
-                  app.comp.container/RotorPoint :vertex (use-rotor-ab p0) w shape-2
-                  app.comp.container/RotorPoint :vertex (use-rotor-ab p1) w shape-2
-                  app.comp.container/RotorPoint :vertex (use-rotor-ab p3) w shape-2
-                  , break-mark
+                mk (use-rotor-ab p0) w shape-2
+                mk (use-rotor-ab p1) w shape-2
+                mk (use-rotor-ab p2) w shape-2
+                mk (use-rotor-ab p3) w shape-2
+                mk (use-rotor-ab p0) w shape-2
+                mk (use-rotor-ab p2) w shape-2
+                , brk
+                  mk (use-rotor-ab p0) w shape-2
+                  mk (use-rotor-ab p1) w shape-2
+                  mk (use-rotor-ab p3) w shape-2
+                  , brk
               write! $ []
-                app.comp.container/RotorPoint :vertex v3-list-0 (* 1 w) a-line
-                app.comp.container/RotorPoint :vertex (v3-to-list a) (* 0.1 w) a-line
-                , break-mark
+                mk v3-0 (* 1 w) a-line
+                mk a (* 0.1 w) a-line
+                , brk
               grid-perp-to a write! (* 0.2 w) a-line 47
               write! $ []
-                app.comp.container/RotorPoint :vertex v3-list-0 (* 0.5 w) b-line
-                app.comp.container/RotorPoint :vertex (v3-to-list b) (* 0.5 w) b-line
-                , break-mark
+                mk v3-0 (* 0.5 w) b-line
+                mk b (* 0.5 w) b-line
+                , brk
               grid-perp-to b write! (* 0.2 w) b-line 31
           :examples $ []
           :schema $ quote $ Fn app.state/Store
-            Fn (List PolylineItem) (-> Unit)
+            Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
             -> Unit
             :features :io
           :tests $ [] $ %{} 'TestEntry (:name |default-polyline-segments)
@@ -189,12 +178,17 @@
                   hint-fn $ Fn (List lagopus.comp.curves/MarkedPolylineVertex) (-> Unit)
                   reset! *segments $ append @*segments vertices
                   , &unit
-              write-rotor! @app.main/*store $ fn (items)
-                hint-fn $ Fn (List PolylineItem) (-> Unit)
-                &doseq (item items)
-                  match item
-                    (app.comp.container/RotorPoint vertex) (lagopus.comp.curves/build-polyline-points-marked *previous vertex collect!)
-                    (lagopus.comp.curves/PolylineBreak marker) (lagopus.comp.curves/build-polyline-points-marked *previous marker collect!)
+              write-rotor! @app.main/*store $ fn (chunk)
+                hint-fn $ Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
+                match chunk
+                  (List items)
+                    &doseq (item items)
+                      match item
+                        (lagopus.comp.curves/AxisStrokePoint vertex) (lagopus.comp.curves/build-polyline-points-marked *previous vertex collect!)
+                        (lagopus.comp.curves/PolylineBreak marker) (lagopus.comp.curves/build-polyline-points-marked *previous marker collect!)
+                        _ &unit
+                  (lagopus.comp.curves/AxisStrokePoint vertex) (lagopus.comp.curves/build-polyline-points-marked *previous vertex collect!)
+                  (lagopus.comp.curves/PolylineBreak marker) (lagopus.comp.curves/build-polyline-points-marked *previous marker collect!)
                 , &unit
               assert= 99 $ .len @*segments
               let
@@ -261,7 +255,7 @@
         'canvas $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def canvas (query-canvas!)
           :examples $ []
-          :schema $ quote lagopus.browser/Canvas
+          :schema $ quote browser/Canvas
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             if dev? $ console-log! $ str op
@@ -279,30 +273,35 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (hint-fn Async)
             if dev? $ calcit.js/load-console-formatter!
-            calcit.js/js-await $ initializeContext
-            initializeCanvasTextures
+            calcit.js/js-await $ gpu/initialize-device!
+            runtime/initialize-textures!
             reset-clear-color! $ .unwrap-or bg-color $ lagopus.config/ClearColor :rgba 0.18 0.2 0.36 1
             render-app!
-            renderControl
-            startControlLoop 10 onControlEvent
-            calcit.js/set! js/window.__lagopusHandleCompilationInfo handle-compilation
-            calcit.js/set! js/window.onresize $ fn (e) (resetCanvasSize canvas) (initializeCanvasTextures) (paintLagopusTree)
-            resetCanvasSize canvas
+            runtime/start-controls!
+            runtime/register-shader-result! handle-compilation
+            browser/set-resize-handler! $ fn (e)
+              hint-fn $ Fn JsObject $ -> Unit
+              runtime/reset-canvas! canvas
+              runtime/initialize-textures!
+              runtime/paint!
+            runtime/reset-canvas! canvas
             add-watch! *store :change $ fn (next store) (render-app!)
-            setupMouseEvents canvas
-            if remote-control? $ setupRemoteControl
-            paintLagopusTree
+            runtime/setup-mouse! canvas
+            if remote-control? $ runtime/setup-remote!
+            runtime/paint!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:async)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (js-nullish? build-errors)
-              do (render-app!) (remove-watch! *store :change)
-                add-watch! *store :change $ fn (next store) (render-app!)
-                println |Reloaded.
-                hud! |ok~ |OK
-              hud! |error build-errors
+            let
+                show! $ js-cast hud! $ Fn String String (-> Unit)
+              if (js-nullish? build-errors)
+                do (render-app!) (remove-watch! *store :change)
+                  add-watch! *store :change $ fn (next store) (render-app!)
+                  println |Reloaded.
+                  show! |ok~ |OK
+                show! |error $ str build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -310,8 +309,8 @@
           :code $ quote $ defn render-app! ()
             let
                 tree $ comp-container @*store
-              renderLagopusTree tree dispatch!
-              paintLagopusTree
+              runtime/render-tree! tree dispatch!
+              runtime/paint!
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -319,15 +318,15 @@
         :code $ quote $ ns app.main
           :require
             app.comp.container :refer $ comp-container
-            |@triadica/lagopus :refer $ setupMouseEvents onControlEvent paintLagopusTree renderLagopusTree initializeContext resetCanvasSize initializeCanvasTextures
-            |@triadica/touch-control :refer $ renderControl startControlLoop
             app.config :refer $ dev? remote-control?
             |bottom-tip :default hud!
             |./calcit.build-errors :default build-errors
             lagopus.util :refer $ handle-compilation reset-clear-color!
             lagopus.config :refer $ bg-color
-            |@triadica/lagopus/lib/remote-control.mjs :refer $ setupRemoteControl
+            lagopus.browser :as browser
             lagopus.browser :refer $ query-canvas!
+            lagopus.gpu :as gpu
+            lagopus.runtime :as runtime
             app.state :refer $ Store Op
             quaternion.vector :refer $ v3
             js-ffi.shared :refer $ console-log!
