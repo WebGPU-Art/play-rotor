@@ -266,10 +266,10 @@
                   (:control-a v) (assoc store :control-a v)
                   (:control-b v) (assoc store :control-b v)
                   _ $ do (eprintln ":unknown op" op) store
-              if (not= next-store store) (reset! *store next-store)
+              when (not= next-store store) (reset! *store next-store) (render-app!)
             , &unit
           :examples $ []
-          :schema $ quote $ Fn Op (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (hint-fn Async)
             if dev? $ calcit.js/load-console-formatter!
@@ -285,7 +285,6 @@
               runtime/initialize-textures!
               runtime/paint!
             runtime/reset-canvas! canvas
-            add-watch! *store :change $ fn (next store) (render-app!)
             runtime/setup-mouse! canvas
             if remote-control? $ runtime/setup-remote!
             runtime/paint!
@@ -297,10 +296,7 @@
             let
                 show! $ js-cast hud! $ Fn String String (-> Unit)
               if (js-nullish? build-errors)
-                do (render-app!) (remove-watch! *store :change)
-                  add-watch! *store :change $ fn (next store) (render-app!)
-                  println |Reloaded.
-                  show! |ok~ |OK
+                do (render-app!) (println |Reloaded.) (show! |ok~ |OK)
                 show! |error $ str build-errors
             , &unit
           :examples $ []
