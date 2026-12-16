@@ -233,11 +233,12 @@
           :schema $ quote Bool
         'inline-shader $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro inline-shader (path)
-            read-file $ str |shaders/ path |.wgsl
+            let
+                shader $ str |shaders/ path |.wgsl
+              quasiquote $ include-text ~shader
           :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
-            :capabilities :fs-read
         'remote-control? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def remote-control?
             .some? $ get-env |remote-control
@@ -279,11 +280,7 @@
             render-app!
             runtime/start-controls!
             runtime/register-shader-result! handle-compilation
-            browser/set-resize-handler! $ fn (e)
-              hint-fn $ Fn JsObject $ -> Unit
-              runtime/reset-canvas! canvas
-              runtime/initialize-textures!
-              runtime/paint!
+            browser/set-resize-handler! $ fn (e) (runtime/reset-canvas! canvas) (runtime/initialize-textures!) (runtime/paint!)
             runtime/reset-canvas! canvas
             runtime/setup-mouse! canvas
             if remote-control? $ runtime/setup-remote!
