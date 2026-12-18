@@ -26,7 +26,7 @@
                   :color $ [] 0.3 0.3 0.9 1.0
                   :size 8
                 fn (move d!)
-                  hint-fn $ Fn quaternion.vector/V3
+                  fn-type $ Fn quaternion.vector/V3
                     Fn Op $ -> Unit
                     -> Unit
                   d! $ Op :control-a move
@@ -36,13 +36,13 @@
                   :color $ [] 0.9 0.9 0.1 1.0
                   :size 8
                 fn (move d!)
-                  hint-fn $ Fn quaternion.vector/V3
+                  fn-type $ Fn quaternion.vector/V3
                     Fn Op $ -> Unit
                     -> Unit
                   d! $ Op :control-b move
               comp-polylines-marked $ {}
                 :writer $ lagopus.comp.curves/marked-polyline-opt $ fn (write!)
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
                     -> Unit
                   write-rotor! store write!
@@ -109,16 +109,16 @@
                 a $ :control-a store
                 b $ :control-b store
                 mk $ fn (pt width mark)
-                  hint-fn $ Fn quaternion.vector/V3 Number Number $ -> lagopus.comp.curves/MarkedPolylineChunk
+                  fn-type $ Fn quaternion.vector/V3 Number Number $ -> lagopus.comp.curves/MarkedPolylineChunk
                   lagopus.comp.curves/marked-chunk $ lagopus.comp.curves/AxisStrokePoint :vertex pt width mark
                 brk $ lagopus.comp.curves/marked-chunk break-mark
                 use-rotor-a $ fn (p)
-                  hint-fn $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
+                  fn-type $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
                   as-v3 $ ga3:reflect
                     ga3:from-v3-list $ v3-to-list p
                     ga3:from-v3-list $ v3-to-list a
                 use-rotor-ab $ fn (p)
-                  hint-fn $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
+                  fn-type $ Fn quaternion.vector/V3 $ -> quaternion.vector/V3
                   as-v3 $ ga3:reflect
                     ga3:reflect
                       ga3:from-v3-list $ v3-to-list p
@@ -175,11 +175,11 @@
                 *segments $ ref $ assert-type ([])
                   List $ List lagopus.comp.curves/MarkedPolylineVertex
                 collect! $ fn (vertices)
-                  hint-fn $ Fn (List lagopus.comp.curves/MarkedPolylineVertex) (-> Unit)
+                  fn-type $ Fn (List lagopus.comp.curves/MarkedPolylineVertex) (-> Unit)
                   reset! *segments $ append @*segments vertices
                   , &unit
               write-rotor! @app.main/*store $ fn (chunk)
-                hint-fn $ Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
+                fn-type $ Fn lagopus.comp.curves/MarkedPolylineChunk $ -> Unit
                 match chunk
                   (List items)
                     &doseq (item items)
@@ -272,7 +272,7 @@
           :examples $ []
           :schema $ quote $ Fn Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (hint-fn Async)
+          :code $ quote $ defn main! () (fn-type Async)
             if dev? $ calcit.js/load-console-formatter!
             calcit.js/js-await $ gpu/initialize-device!
             runtime/initialize-textures!
